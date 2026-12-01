@@ -6,15 +6,38 @@
 <meta name="theme-color" content="#090909">
 <title>Skullkid</title>
 <style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090909;color:#eee;font-family:Arial,sans-serif}
-#game{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090909;color:#eee;font-family:Arial,sans-serif;touch-action:none}
+#game{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 ruffle-player{width:100vw;height:100vh}
-#status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;color:#ddd;background:#090909;z-index:2}
+#status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#ddd;background:#090909;z-index:5}
+#controls{position:absolute;inset:0;z-index:4;pointer-events:none;display:none}
+.control-group{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;pointer-events:auto}
+#move{left:max(16px,env(safe-area-inset-left))}
+#action{right:max(16px,env(safe-area-inset-right));flex-direction:column-reverse;gap:10px}
+.pad{width:clamp(58px,10vw,82px);height:clamp(58px,10vw,82px);border:2px solid rgba(255,255,255,.55);border-radius:20px;background:rgba(20,20,20,.72);color:#fff;font-size:clamp(25px,5vw,36px);font-weight:bold;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px #0008;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad.action{width:clamp(76px,13vw,104px);height:clamp(76px,13vw,104px);border-radius:50%;background:rgba(150,25,25,.82);font-size:clamp(16px,3vw,22px)}
+.pad.peek{width:clamp(54px,9vw,70px);height:clamp(54px,9vw,70px);border-radius:50%}
+.pad.pressed{background:rgba(255,255,255,.42);transform:scale(.94)}
+.pad.action.pressed{background:rgba(220,45,35,.95)}
+#hint{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:6px 10px;border-radius:10px;background:#0009;color:#fff;font-size:12px;white-space:nowrap;pointer-events:none}
+@media (orientation:portrait){.pad{width:62px;height:62px}.pad.action{width:76px;height:76px}}
 </style>
 </head>
 <body>
 <div id="status">Načítavam Skullkid…</div>
 <div id="game"></div>
+<div id="controls" aria-label="Dotykové ovládanie hry">
+  <div id="hint">◀ ▶ pohyb · ▲ krytie · PILA / STREĽBA</div>
+  <div class="control-group" id="move">
+    <button class="pad" data-key="ArrowLeft" aria-label="Doľava">◀</button>
+    <button class="pad" data-key="ArrowRight" aria-label="Doprava">▶</button>
+  </div>
+  <div class="control-group" id="action">
+    <button class="pad action" data-key="Space" aria-label="Použiť zbraň">PILA</button>
+    <button class="pad peek" data-key="ArrowUp" aria-label="Vykuknúť z krytu">▲</button>
+  </div>
+</div>
 <script>
 window.RufflePlayer = window.RufflePlayer || {};
 window.RufflePlayer.config = {
@@ -31,6 +54,7 @@ window.RufflePlayer.config = {
 <script>
 (async function(){
  const status=document.getElementById('status');
+ const controls=document.getElementById('controls');
  function fail(msg){status.textContent=msg;}
  if(!window.RufflePlayer){fail('Prehrávač sa nenašiel. Skontroluj úplnosť inštalácie aplikácie.');return;}
  try{
@@ -40,6 +64,25 @@ window.RufflePlayer.config = {
   document.getElementById('game').appendChild(player);
   await player.ruffle().load('skullkid.swf');
   status.remove();
+  controls.style.display='block';
+  const codes={ArrowLeft:37,ArrowUp:38,ArrowRight:39,Space:32};
+  function send(key,type){
+    const code=codes[key]||0;
+    const ev=new KeyboardEvent(type,{key:key==='Space'?' ':key,code:key,keyCode:code,which:code,bubbles:true,cancelable:true});
+    try{Object.defineProperty(ev,'keyCode',{get:()=>code});Object.defineProperty(ev,'which',{get:()=>code});}catch(e){}
+    document.dispatchEvent(ev);
+  }
+  document.querySelectorAll('[data-key]').forEach(btn=>{
+    const key=btn.dataset.key;
+    const down=e=>{e.preventDefault();btn.classList.add('pressed');send(key,'keydown');};
+    const up=e=>{e.preventDefault();btn.classList.remove('pressed');send(key,'keyup');};
+    btn.addEventListener('pointerdown',down);
+    btn.addEventListener('pointerup',up);
+    btn.addEventListener('pointercancel',up);
+    btn.addEventListener('lostpointercapture',up);
+    btn.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('[data-key]').forEach(b=>{if(b.classList.contains('pressed')){send(b.dataset.key,'keyup');b.classList.remove('pressed');}});});
  }catch(e){fail('Hru sa nepodarilo spustiť: '+(e && e.message ? e.message : e));}
 })();
 </script>
