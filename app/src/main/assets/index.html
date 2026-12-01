@@ -66,16 +66,44 @@ window.RufflePlayer.config = {
   status.remove();
   controls.style.display='block';
   const codes={ArrowLeft:37,ArrowUp:38,ArrowRight:39,Space:32};
+  // Ruffle prijíma syntetické klávesy iba vtedy, keď má prehrávač fokus.
+  // Tlačidlá preto pri dotyku vrátia fokus prehrávaču a udalosti posielajú na window.
+  player.tabIndex=0;
   function send(key,type){
     const code=codes[key]||0;
-    const ev=new KeyboardEvent(type,{key:key==='Space'?' ':key,code:key,keyCode:code,which:code,bubbles:true,cancelable:true});
-    try{Object.defineProperty(ev,'keyCode',{get:()=>code});Object.defineProperty(ev,'which',{get:()=>code});}catch(e){}
-    document.dispatchEvent(ev);
+    try{player.focus();}catch(e){}
+    const ev=new KeyboardEvent(type,{
+      key:key==='Space'?' ':key,
+      code:key,
+      keyCode:code,
+      which:code,
+      bubbles:true,
+      cancelable:true,
+      composed:true
+    });
+    try{
+      Object.defineProperty(ev,'keyCode',{get:()=>code});
+      Object.defineProperty(ev,'which',{get:()=>code});
+    }catch(e){}
+    window.dispatchEvent(ev);
   }
   document.querySelectorAll('[data-key]').forEach(btn=>{
     const key=btn.dataset.key;
-    const down=e=>{e.preventDefault();btn.classList.add('pressed');send(key,'keydown');};
-    const up=e=>{e.preventDefault();btn.classList.remove('pressed');send(key,'keyup');};
+    let isDown=false;
+    const down=e=>{
+      e.preventDefault();
+      if(isDown)return;
+      isDown=true;
+      btn.classList.add('pressed');
+      send(key,'keydown');
+    };
+    const up=e=>{
+      e.preventDefault();
+      if(!isDown)return;
+      isDown=false;
+      btn.classList.remove('pressed');
+      send(key,'keyup');
+    };
     btn.addEventListener('pointerdown',down);
     btn.addEventListener('pointerup',up);
     btn.addEventListener('pointercancel',up);
