@@ -9,15 +9,16 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090909;color:#eee;font-family:Arial,sans-serif}
 #game{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 ruffle-player{width:100vw;height:100vh}
-#status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;color:#ddd;background:#090909}
+#status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;color:#ddd;background:#090909;z-index:2}
 </style>
 </head>
 <body>
-<div id="status">Načítavam hru Skullkid…<br><small>Na spustenie prehrávača je potrebné internetové pripojenie.</small></div>
+<div id="status">Načítavam Skullkid…</div>
 <div id="game"></div>
 <script>
 window.RufflePlayer = window.RufflePlayer || {};
 window.RufflePlayer.config = {
+  publicPath: "ruffle/",
   autoplay: "on",
   unmuteOverlay: "visible",
   contextMenu: false,
@@ -26,19 +27,20 @@ window.RufflePlayer.config = {
   showSwfDownload: false
 };
 </script>
-<script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+<script src="ruffle/ruffle.js"></script>
 <script>
-(function(){
+(async function(){
  const status=document.getElementById('status');
  function fail(msg){status.textContent=msg;}
- if(!window.RufflePlayer){fail('Prehrávač Flash sa nepodarilo načítať. Skontroluj internetové pripojenie.');return;}
+ if(!window.RufflePlayer){fail('Prehrávač sa nenašiel. Skontroluj úplnosť inštalácie aplikácie.');return;}
  try{
   const ruffle=window.RufflePlayer.newest();
   const player=ruffle.createPlayer();
   player.style.width='100%'; player.style.height='100%';
   document.getElementById('game').appendChild(player);
-  player.ruffle().load('skullkid.swf').then(()=>{status.remove();}).catch(()=>{fail('Hru sa nepodarilo spustiť. Môže ísť o nekompatibilnú funkciu Flash.');});
- }catch(e){fail('Chyba pri spúšťaní prehrávača: '+e.message);}
+  await player.ruffle().load('skullkid.swf');
+  status.remove();
+ }catch(e){fail('Hru sa nepodarilo spustiť: '+(e && e.message ? e.message : e));}
 })();
 </script>
 </body>
