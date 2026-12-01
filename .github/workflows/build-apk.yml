@@ -22,16 +22,30 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Download original SWF into app
+      - name: Download official Ruffle self-hosted web player
         run: |
-          mkdir -p app/src/main/assets
-          curl -fL 'https://raw.githubusercontent.com/airam777/Skullgame/main/skullkid.swf' -o app/src/main/assets/skullkid.swf
+          mkdir -p app/src/main/assets/ruffle
+          curl -fL 'https://github.com/ruffle-rs/ruffle/releases/download/v0.8.0/ruffle-0.8.0-web-selfhosted.zip' -o /tmp/ruffle.zip
+          unzip -l /tmp/ruffle.zip
+          unzip -o /tmp/ruffle.zip -d /tmp/ruffle-package
+          find /tmp/ruffle-package -type f -name 'ruffle.js' -o -name '*.wasm'
+          RUFFLE_JS="$(find /tmp/ruffle-package -type f -name 'ruffle.js' | head -n 1)"
+          RUFFLE_WASM="$(find /tmp/ruffle-package -type f -name '*.wasm' | head -n 1)"
+          test -n "$RUFFLE_JS"
+          test -n "$RUFFLE_WASM"
+          cp "$RUFFLE_JS" app/src/main/assets/ruffle/ruffle.js
+          cp "$RUFFLE_WASM" app/src/main/assets/ruffle/
+          echo "Bundled Ruffle files:"
+          ls -lh app/src/main/assets/ruffle/
+      - name: Copy original game into app
+        run: |
+          cp skullkid.swf app/src/main/assets/skullkid.swf
           test -s app/src/main/assets/skullkid.swf
-      - name: Build debug APK
+      - name: Build offline APK
         run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Skullkid-Android-APK
+          name: Skullkid-Offline-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
