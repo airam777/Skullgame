@@ -37,7 +37,7 @@ window.RufflePlayer.config = {
   const player=ruffle.createPlayer();
   player.style.width='100%'; player.style.height='100%';
   document.getElementById('game').appendChild(player);
-  player.load('skullkid.swf').then(()=>{status.remove();}).catch(()=>{fail('Hru sa nepodarilo spustiť. Môže ísť o nekompatibilnú funkciu Flash.');});
+  player.ruffle().load('skullkid.swf').then(()=>{status.remove();}).catch(()=>{fail('Hru sa nepodarilo spustiť. Môže ísť o nekompatibilnú funkciu Flash.');});
  }catch(e){fail('Chyba pri spúšťaní prehrávača: '+e.message);}
 })();
 </script>
